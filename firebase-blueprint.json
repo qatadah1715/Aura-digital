@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "Inquiry": {
+      "title": "Project Inquiry",
+      "description": "A project inquiry submitted through the AURA DIGITAL website contact form.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "phone": { "type": "string", "maxLength": 40 },
+        "brandName": { "type": "string", "maxLength": 120 },
+        "service": {
+          "type": "string",
+          "enum": [
+            "Logo Design",
+            "Brand Identity Kit",
+            "Social Media Design",
+            "Marketing & Packaging Design",
+            "Full Launch Suite"
+          ]
+        },
+        "budget": {
+          "type": "string",
+          "enum": [
+            "Under $500",
+            "$500 - $1,000",
+            "$1,000 - $2,500",
+            "$2,500 - $5,000",
+            "$5,000+",
+            "To Be Discussed"
+          ]
+        },
+        "description": { "type": "string", "minLength": 15, "maxLength": 2500 },
+        "status": {
+          "type": "string",
+          "enum": ["new", "in_review", "quoted", "converted", "archived"]
+        },
+        "sourcePackage": { "type": "string", "maxLength": 80 },
+        "referenceFileName": { "type": "string", "maxLength": 140 },
+        "referenceFileType": { "type": "string", "maxLength": 100 },
+        "referenceFileData": { "type": "string", "maxLength": 360000 },
+        "convertedProjectId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "service", "budget", "description", "status", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Studio Project",
+      "description": "Active or completed branding project managed exclusively by studio administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "brandName": { "type": "string", "maxLength": 120 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "service": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Pending", "In Progress", "Review", "Completed"]
+        },
+        "deadline": { "type": "string", "maxLength": 20 },
+        "internalNotes": { "type": "string", "maxLength": 4000 },
+        "description": { "type": "string", "maxLength": 2500 },
+        "quotedAmount": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "sourceInquiryId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "customerName", "customerEmail", "service", "status", "internalNotes", "description", "quotedAmount", "amountPaid", "createdAt", "updatedAt"]
+    },
+    "StudioService": {
+      "title": "Studio Service",
+      "description": "Publicly readable service offering editable by administrators.",
+      "type": "object",
+      "properties": {
+        "index": { "type": "string", "maxLength": 10 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 800 },
+        "deliverables": { "type": "array" },
+        "timeline": { "type": "string", "maxLength": 60 },
+        "span": { "type": "string", "enum": ["wide", "standard"] },
+        "accentSurface": { "type": "string", "enum": ["white", "mist"] },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["index", "title", "summary", "deliverables", "timeline", "span", "accentSurface", "sortOrder", "updatedAt"]
+    },
+    "StudioPackage": {
+      "title": "Studio Package",
+      "description": "Publicly readable pricing package editable by administrators.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "subtitle": { "type": "string", "maxLength": 300 },
+        "price": { "type": "string", "maxLength": 30 },
+        "priceNote": { "type": "string", "maxLength": 120 },
+        "timeline": { "type": "string", "maxLength": 60 },
+        "revisions": { "type": "string", "maxLength": 60 },
+        "featured": { "type": "boolean" },
+        "serviceMap": { "type": "string", "maxLength": 80 },
+        "budgetMap": { "type": "string", "maxLength": 40 },
+        "features": { "type": "array" },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "subtitle", "price", "priceNote", "timeline", "revisions", "featured", "serviceMap", "budgetMap", "features", "sortOrder", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "Site Settings",
+      "description": "Studio profile, contact info, WhatsApp number, and editable website copy.",
+      "type": "object",
+      "properties": {
+        "studioName": { "type": "string", "maxLength": 80 },
+        "displayBrandName": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "adminEmail": { "type": "string", "maxLength": 160 },
+        "whatsappNumber": { "type": "string", "maxLength": 25 },
+        "whatsappMessage": { "type": "string", "maxLength": 500 },
+        "locationNote": { "type": "string", "maxLength": 200 },
+        "responseExpectation": { "type": "string", "maxLength": 200 },
+        "heroTitleLine1": { "type": "string", "maxLength": 80 },
+        "heroTitleAccent": { "type": "string", "maxLength": 80 },
+        "heroSubtitle": { "type": "string", "maxLength": 500 },
+        "aboutHeading": { "type": "string", "maxLength": 200 },
+        "aboutBody": { "type": "string", "maxLength": 800 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studioName", "displayBrandName", "tagline", "contactEmail", "adminEmail", "whatsappNumber", "whatsappMessage", "locationNote", "responseExpectation", "heroTitleLine1", "heroTitleAccent", "heroSubtitle", "aboutHeading", "aboutBody", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Trusted allowlist entry granting studio owner access.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["owner", "admin"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Public write-only project inquiries with optional phone, brand name, and reference file attachment; admin-only read/manage."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Admin-only studio project tracking, deadlines, internal notes, and manually recorded revenue."
+    },
+    "/studioServices/{serviceId}": {
+      "schema": { "$ref": "#/entities/StudioService" },
+      "description": "Publicly readable services catalog managed exclusively by studio admins."
+    },
+    "/studioPackages/{packageId}": {
+      "schema": { "$ref": "#/entities/StudioPackage" },
+      "description": "Publicly readable pricing packages managed exclusively by studio admins."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Publicly readable studio profile and live website content managed exclusively by studio admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Read-only admin allowlist records."
+    }
+  }
+}

@@ -1,0 +1,222 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'qatadah1715@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStrLen(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidEmail(val) {
+      return isStrLen(val, 5, 160) && val.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$');
+    }
+
+    // ------------------------------------------------------------------------
+    // Inquiries (Public write-only dropbox; Admin-only read/update/delete)
+    // ------------------------------------------------------------------------
+    function isValidInquiryKeys(data) {
+      return data.keys().hasAll(['name', 'email', 'service', 'budget', 'description', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'name', 'email', 'phone', 'brandName', 'service', 'budget', 'description',
+          'status', 'sourcePackage', 'referenceFileName', 'referenceFileType',
+          'referenceFileData', 'convertedProjectId', 'createdAt', 'updatedAt'
+        ]);
+    }
+
+    function isValidInquiryEnums(data) {
+      return isStrLen(data['service'], 3, 60)
+        && data['service'] in ['Logo Design', 'Brand Identity Kit', 'Social Media Design', 'Marketing & Packaging Design', 'Full Launch Suite']
+        && isStrLen(data.budget, 3, 40)
+        && data.budget in ['Under $500', '$500 - $1,000', '$1,000 - $2,500', '$2,500 - $5,000', '$5,000+', 'To Be Discussed']
+        && isStrLen(data.status, 3, 20)
+        && data.status in ['new', 'in_review', 'quoted', 'converted', 'archived'];
+    }
+
+    function isValidInquiryFields(data) {
+      return isStrLen(data.name, 2, 100)
+        && isValidEmail(data.email)
+        && isStrLen(data.description, 15, 2500)
+        && isOptStr(data, 'phone', 40)
+        && isOptStr(data, 'brandName', 120)
+        && isOptStr(data, 'sourcePackage', 80)
+        && isOptStr(data, 'referenceFileName', 140)
+        && isOptStr(data, 'referenceFileType', 100)
+        && isOptStr(data, 'referenceFileData', 360000)
+        && isOptStr(data, 'convertedProjectId', 128)
+        && isValidInquiryEnums(data);
+    }
+
+    // ------------------------------------------------------------------------
+    // Projects (Admin-only CRUD)
+    // ------------------------------------------------------------------------
+    function isValidProject(data) {
+      return data.keys().hasAll(['title', 'customerName', 'customerEmail', 'service', 'status', 'internalNotes', 'description', 'quotedAmount', 'amountPaid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'title', 'brandName', 'customerName', 'customerEmail', 'customerPhone',
+          'service', 'status', 'deadline', 'internalNotes', 'description',
+          'quotedAmount', 'amountPaid', 'sourceInquiryId', 'createdAt', 'updatedAt'
+        ])
+        && isStrLen(data.title, 2, 140)
+        && isOptStr(data, 'brandName', 120)
+        && isStrLen(data.customerName, 2, 100)
+        && isValidEmail(data.customerEmail)
+        && isOptStr(data, 'customerPhone', 40)
+        && isStrLen(data['service'], 2, 80)
+        && data.status in ['New', 'Pending', 'In Progress', 'Review', 'Completed']
+        && isOptStr(data, 'deadline', 20)
+        && isStrLen(data.internalNotes, 0, 4000)
+        && isStrLen(data.description, 0, 2500)
+        && data.quotedAmount is number && data.quotedAmount >= 0 && data.quotedAmount <= 10000000
+        && data.amountPaid is number && data.amountPaid >= 0 && data.amountPaid <= 10000000
+        && isOptStr(data, 'sourceInquiryId', 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------------
+    // Public Catalog & Site Settings (Public read; Admin-only write)
+    // ------------------------------------------------------------------------
+    function isValidStudioService(data) {
+      return data.keys().hasAll(['index', 'title', 'summary', 'deliverables', 'timeline', 'span', 'accentSurface', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['index', 'title', 'summary', 'deliverables', 'timeline', 'span', 'accentSurface', 'sortOrder', 'updatedAt'])
+        && isStrLen(data.index, 1, 10)
+        && isStrLen(data.title, 2, 80)
+        && isStrLen(data.summary, 0, 800)
+        && data.deliverables is list && data.deliverables.size() <= 12
+        && isStrLen(data.timeline, 1, 60)
+        && data.span in ['wide', 'standard']
+        && data.accentSurface in ['white', 'mist']
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioPackage(data) {
+      return data.keys().hasAll(['name', 'subtitle', 'price', 'priceNote', 'timeline', 'revisions', 'featured', 'serviceMap', 'budgetMap', 'features', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'subtitle', 'price', 'priceNote', 'timeline', 'revisions', 'featured', 'serviceMap', 'budgetMap', 'features', 'sortOrder', 'updatedAt'])
+        && isStrLen(data.name, 2, 80)
+        && isStrLen(data.subtitle, 0, 300)
+        && isStrLen(data.price, 1, 30)
+        && isStrLen(data.priceNote, 0, 120)
+        && isStrLen(data.timeline, 1, 60)
+        && isStrLen(data.revisions, 1, 60)
+        && data.featured is bool
+        && isStrLen(data.serviceMap, 2, 80)
+        && isStrLen(data.budgetMap, 2, 40)
+        && data.features is list && data.features.size() <= 15
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'studioName', 'displayBrandName', 'tagline', 'contactEmail', 'adminEmail',
+          'whatsappNumber', 'whatsappMessage', 'locationNote', 'responseExpectation',
+          'heroTitleLine1', 'heroTitleAccent', 'heroSubtitle', 'aboutHeading', 'aboutBody', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studioName', 'displayBrandName', 'tagline', 'contactEmail', 'adminEmail',
+          'whatsappNumber', 'whatsappMessage', 'locationNote', 'responseExpectation',
+          'heroTitleLine1', 'heroTitleAccent', 'heroSubtitle', 'aboutHeading', 'aboutBody', 'updatedAt'
+        ])
+        && isStrLen(data.studioName, 1, 80)
+        && isStrLen(data.displayBrandName, 1, 80)
+        && isStrLen(data.tagline, 0, 160)
+        && isValidEmail(data.contactEmail)
+        && isValidEmail(data.adminEmail)
+        && isStrLen(data.whatsappNumber, 0, 25)
+        && isStrLen(data.whatsappMessage, 0, 500)
+        && isStrLen(data.locationNote, 0, 200)
+        && isStrLen(data.responseExpectation, 0, 200)
+        && isStrLen(data.heroTitleLine1, 1, 80)
+        && isStrLen(data.heroTitleAccent, 0, 80)
+        && isStrLen(data.heroSubtitle, 0, 500)
+        && isStrLen(data.aboutHeading, 0, 200)
+        && isStrLen(data.aboutBody, 0, 800)
+        && data.updatedAt is timestamp;
+    }
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /inquiries/{inquiryId} {
+      allow create: if isValidId(inquiryId)
+        && isValidInquiryKeys(request.resource.data)
+        && isValidInquiryFields(request.resource.data)
+        && request.resource.data.status == 'new'
+        && !('convertedProjectId' in request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if isValidId(inquiryId)
+        && isAdmin()
+        && isValidInquiryKeys(request.resource.data)
+        && isValidInquiryFields(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'convertedProjectId', 'updatedAt'])
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.email == resource.data.email
+        && request.resource.data['service'] == resource.data['service']
+        && request.resource.data.budget == resource.data.budget
+        && request.resource.data.description == resource.data.description
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(projectId) && isAdmin() && isValidProject(request.resource.data) && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(projectId) && isAdmin() && isValidProject(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.updatedAt == request.time;
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    match /studioServices/{serviceId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(serviceId) && isAdmin() && isValidStudioService(request.resource.data) && request.resource.data.updatedAt == request.time;
+      allow delete: if isValidId(serviceId) && isAdmin();
+    }
+
+    match /studioPackages/{packageId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(packageId) && isAdmin() && isValidStudioPackage(request.resource.data) && request.resource.data.updatedAt == request.time;
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create, update: if isValidId(settingId) && isAdmin() && isValidSiteSettings(request.resource.data) && request.resource.data.updatedAt == request.time;
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

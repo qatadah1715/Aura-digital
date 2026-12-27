@@ -1,0 +1,8 @@
+{
+  "name": "Remix AURA DIGITAL — Creative Design \u0026 Branding Studio",
+  "description": "AI-assisted creative design and branding studio crafting logos, brand identity kits, social media systems, and luxury packaging. Make Your Brand Memorable.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
